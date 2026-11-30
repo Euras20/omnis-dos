@@ -327,7 +327,7 @@ final class PostInvoice
                     $itemIncome = $item?->income_account_id;
                 }
                 $acct = $itemIncome ?? $defaultRevenueId;
-                $revenueSplits[$acct] = ($revenueSplits[$acct] ?? 0) + (int) $line->line_net_minor;
+                $revenueSplits[$acct] = ($revenueSplits[$acct] ?? 0) + (int) $line->net_minor;
             }
 
             $lines = [
