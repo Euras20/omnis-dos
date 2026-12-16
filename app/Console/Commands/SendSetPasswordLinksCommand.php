@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use App\Models\AppUser;
 use App\Modules\Identity\Actions\PasswordAuth;
+use App\Shared\Company\CompanyContext;
 use Illuminate\Console\Command;
 
 /**
@@ -22,7 +23,7 @@ final class SendSetPasswordLinksCommand extends Command
 
     protected $description = 'Send set-password emails to existing users who have no password (Cloudflare → password migration)';
 
-    public function handle(PasswordAuth $auth): int
+    public function handle(PasswordAuth $auth, CompanyContext $companyContext): int
     {
         $dry = (bool) $this->option('dry-run');
 
@@ -45,6 +46,9 @@ final class SendSetPasswordLinksCommand extends Command
                 $this->line("  [dry-run] would email {$user->email}");
                 continue;
             }
+
+            // CLI has no request middleware; set company so shared writers work.
+            $companyContext->set((string) $user->company_id, (string) $user->id, 'cli-set-password');
 
             $auth->sendMigrationSetPasswordLink($user);
             $this->line("  sent to {$user->email}");
