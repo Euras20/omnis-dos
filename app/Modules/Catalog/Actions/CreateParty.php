@@ -6,6 +6,7 @@ namespace App\Modules\Catalog\Actions;
 
 use App\Exceptions\BusinessRuleException;
 use App\Exceptions\ConflictException;
+use App\Models\NumberSequence;
 use App\Models\Party;
 use App\Shared\Audit\AuditWriter;
 use App\Shared\Company\CompanyContext;
@@ -43,9 +44,16 @@ final class CreateParty
         $this->assertManagePermission($actorId, $partyType);
 
         $companyId = $this->companyContext->companyId();
-        $code = strtoupper(trim((string) $data['code']));
+        $code = isset($data['code']) && $data['code'] !== '' ? strtoupper(trim((string) $data['code'])) : null;
 
-        return DB::transaction(function () use ($data, $partyType, $companyId, $actorId, $code) {
+        return DB::transaction(function () use ($data, $partyType, $companyId, $actorId, &$code) {
+            if ($code === null && $partyType === 'customer') {
+                $code = $this->generateCustomerCode($companyId, trim((string) $data['name']));
+            }
+            if ($code === null || $code === '') {
+                throw new BusinessRuleException('code is required for this party type.');
+            }
+
             $exists = Party::query()
                 ->where('company_id', $companyId)
                 ->where('code', $code)
@@ -129,6 +137,61 @@ final class CreateParty
         };
 
         $this->permissionChecker->assertCan($actorId, $permission);
+    }
+
+    private function generateCustomerCode(string $companyId, string $name): string
+    {
+        $prefix = $this->abbreviateName($name);
+        if ($prefix === '') {
+            $prefix = 'CUST';
+        }
+
+        // Prefer the bare prefix if unused.
+        if (! Party::query()->where('company_id', $companyId)->where('code', $prefix)->exists()) {
+            return $prefix;
+        }
+
+        // Otherwise allocate the next sequential number under this prefix.
+        $seq = NumberSequence::query()
+            ->where('company_id', $companyId)
+            ->where('doc_type', 'customer:'.$prefix)
+            ->where('fiscal_year', 0)
+            ->lockForUpdate()
+            ->first();
+
+        if ($seq === null) {
+            $seq = new NumberSequence;
+            $seq->id = Uuid::v7();
+            $seq->company_id = $companyId;
+            $seq->doc_type = 'customer:'.$prefix;
+            $seq->fiscal_year = 0;
+            $seq->next_value = 1;
+            $seq->prefix = $prefix;
+            $seq->pad_length = 4;
+            $seq->save();
+        }
+
+        $value = $seq->next_value;
+        $seq->next_value = $value + 1;
+        $seq->save();
+
+        return sprintf('%s-%04d', $prefix, $value);
+    }
+
+    private function abbreviateName(string $name): string
+    {
+        $ignore = ['limited', 'ltd', 'company', 'co', 'inc', 'incorporated', 'plc', 'llc', 'gmbh', 'the', 'and', '&'];
+        $words = preg_split('/\s+/', strtoupper(trim($name))) ?: [];
+        $letters = '';
+        foreach ($words as $word) {
+            $clean = preg_replace('/[^A-Z]/', '', $word) ?? '';
+            if ($clean === '' || in_array(strtolower($clean), $ignore, true)) {
+                continue;
+            }
+            $letters .= $clean[0];
+        }
+
+        return substr($letters, 0, 6) ?: 'CUST';
     }
 
     /**

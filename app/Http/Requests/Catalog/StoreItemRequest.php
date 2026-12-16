@@ -20,6 +20,7 @@ final class StoreItemRequest extends FormRequest
     {
         return [
             'sku' => ['required', 'string', 'max:64'],
+            'imageUrl' => ['nullable', 'url', 'starts_with:https://'],
             'name' => ['required', 'string', 'max:255'],
             'itemType' => ['nullable', 'string', 'max:64'],
             'type' => ['nullable', 'string', 'max:64'],

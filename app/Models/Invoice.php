@@ -28,6 +28,7 @@ class Invoice extends Model
         'sales_order_id',
         'invoice_date',
         'due_date',
+        'last_payment_reminder_at',
         'currency',
         'fx_rate',
         'net_minor',
@@ -51,6 +52,7 @@ class Invoice extends Model
         return [
             'invoice_date' => 'date',
             'due_date' => 'date',
+            'last_payment_reminder_at' => 'datetime',
             'fx_rate' => 'decimal:8',
             'net_minor' => 'integer',
             'vat_minor' => 'integer',

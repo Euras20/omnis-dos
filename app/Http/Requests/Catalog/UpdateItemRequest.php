@@ -21,6 +21,7 @@ final class UpdateItemRequest extends FormRequest
         return [
             'rowVersion' => ['required', 'integer', 'min:1'],
             'sku' => ['sometimes', 'string', 'max:64'],
+            'imageUrl' => ['sometimes', 'nullable', 'url', 'starts_with:https://'],
             'name' => ['sometimes', 'string', 'max:255'],
             'itemType' => ['sometimes', 'nullable', 'string', 'max:64'],
             'type' => ['sometimes', 'nullable', 'string', 'max:64'],

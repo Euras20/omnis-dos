@@ -31,7 +31,7 @@ final class GetQuotationQuery
 
         $companyId = $this->companyContext->companyId();
         $quotation = Quotation::query()
-            ->with('lines')
+            ->with('lines.item')
             ->where('company_id', $companyId)
             ->where('id', $id)
             ->first();
@@ -54,6 +54,7 @@ final class GetQuotationQuery
             'grossMinor' => $quotation->gross_minor,
             'taxSnapshot' => $quotation->tax_snapshot,
             'memo' => $quotation->memo,
+            'termsAndConditions' => $quotation->terms_and_conditions,
             'deliveryLocation' => $quotation->delivery_location,
             'deliveryType' => $quotation->delivery_type,
             'supplierQuoteRef' => $quotation->supplier_quote_ref,
@@ -62,6 +63,7 @@ final class GetQuotationQuery
                 'id' => $l->id,
                 'lineNo' => $l->line_no,
                 'itemId' => $l->item_id,
+                'sku' => $l->item?->sku,
                 'toOrder' => (bool) $l->to_order,
                 'description' => $l->description,
                 'qty' => (string) $l->qty,

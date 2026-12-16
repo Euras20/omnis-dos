@@ -38,6 +38,7 @@ final class Authenticate
         $user = match ($driver) {
             'dev' => $this->resolveDev($request),
             'entra' => $this->resolveEntra($request),
+            'password' => $this->resolvePassword($request),
             default => $this->resolveCloudflare($request),
         };
 
@@ -54,6 +55,47 @@ final class Authenticate
         $request->attributes->set('app_user', $user);
 
         return $next($request);
+    }
+
+    private function resolvePassword(Request $request): ?AppUser
+    {
+        $token = $this->bearerToken($request);
+        if ($token === null) {
+            return null;
+        }
+
+        $parts = explode('.', $token);
+        if (count($parts) !== 3) {
+            throw new UnauthenticatedException('Invalid token.');
+        }
+
+        [$header, $payload, $sig] = $parts;
+        $expected = $this->base64UrlEncode(hash_hmac('sha256', $header.'.'.$payload, config('app.key'), true));
+        if (! hash_equals($expected, $sig)) {
+            throw new UnauthenticatedException('Invalid token signature.');
+        }
+
+        $data = json_decode($this->base64UrlDecode($payload), true);
+        if (! is_array($data) || ($data['exp'] ?? 0) < time()) {
+            throw new UnauthenticatedException('Token expired.');
+        }
+
+        return AppUser::query()->find($data['sub'] ?? null);
+    }
+
+    private function base64UrlEncode(string $data): string
+    {
+        return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
+    }
+
+    private function base64UrlDecode(string $data): string
+    {
+        $remainder = strlen($data) % 4;
+        if ($remainder > 0) {
+            $data .= str_repeat('=', 4 - $remainder);
+        }
+
+        return base64_decode(strtr($data, '-_', '+/')) ?: '';
     }
 
     private function resolveDev(Request $request): ?AppUser

@@ -37,6 +37,9 @@ class AppUser extends Model
         'id',
         'company_id',
         'email',
+        'password',
+        'email_verified_at',
+        'password_set_at',
         'display_name',
         'external_subject',
         'user_type',
@@ -56,6 +59,8 @@ class AppUser extends Model
     {
         return [
             'is_active' => 'boolean',
+            'email_verified_at' => 'datetime',
+            'password_set_at' => 'datetime',
             'last_seen_at' => 'datetime',
             'deactivated_at' => 'datetime',
             'row_version' => 'integer',

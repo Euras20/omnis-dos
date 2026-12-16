@@ -75,14 +75,18 @@ final class CreateQuotation
         }
 
         $channel = isset($data['salesChannel']) ? strtolower((string) $data['salesChannel']) : null;
-        if ($channel !== null && ! in_array($channel, ['wholesale', 'retail'], true)) {
-            throw new BusinessRuleException('salesChannel must be wholesale or retail.');
+        if ($channel !== null && ! in_array($channel, ['wholesale', 'retail', 'walk_in'], true)) {
+            throw new BusinessRuleException('salesChannel must be wholesale, retail or walk_in.');
         }
         if ($channel === null) {
             $customer = \App\Models\Party::query()->find($customerId);
             $channel = $customer?->sales_channel;
         }
         $validUntil = isset($data['validUntil']) ? (string) $data['validUntil'] : null;
+        if ($validUntil === null || $validUntil === '') {
+            $validUntil = date('Y-m-d', strtotime($quotationDate.' +30 days'));
+        }
+        $terms = isset($data['termsAndConditions']) ? trim((string) $data['termsAndConditions']) : null;
         $memo = isset($data['memo']) ? trim((string) $data['memo']) : null;
         $deliveryType = DeliveryType::normalise(isset($data['deliveryType']) ? (string) $data['deliveryType'] : null);
         if (! DeliveryType::isKnown($deliveryType)) {
@@ -90,8 +94,16 @@ final class CreateQuotation
         }
         $deliveryLocation = isset($data['deliveryLocation']) ? trim((string) $data['deliveryLocation']) : null;
         $supplierQuoteRef = isset($data['supplierQuoteRef']) ? trim((string) $data['supplierQuoteRef']) : null;
+        if ($supplierQuoteRef === null || $supplierQuoteRef === '') {
+            $supplierQuoteRef = $this->nextNumber($companyId, $quotationDate, 'supplier_quote');
+        }
         $requestId = $this->companyContext->requestId();
-        $taxRates = $this->resolveTaxRates($companyId, $quotationDate);
+        $resolved = app(\App\Modules\Tax\Services\TaxVersionResolver::class)
+            ->resolve($companyId, $quotationDate);
+        $taxRates = $resolved['rates'];
+        $taxRates['versionId'] = $resolved['versionId'];
+        $taxRates['effectiveFrom'] = $resolved['effectiveFrom'];
+        $taxRates['missing'] = $resolved['missing'];
         $combinedTaxRate = $taxRates['vat'] + $taxRates['nhil'] + $taxRates['getfund'];
 
         return DB::transaction(function () use (
@@ -103,6 +115,7 @@ final class CreateQuotation
             $currency,
             $discountPercent,
             $memo,
+            $terms,
             $deliveryLocation,
             $deliveryType,
             $supplierQuoteRef,
@@ -167,9 +180,19 @@ final class CreateQuotation
                     throw new BusinessRuleException("Line {$index}: discountPercent must be between 0 and 100.");
                 }
 
-                $net = (int) round((float) $qty * $unitPrice * (1 - $lineDiscount / 100));
-                $tax = (int) round($net * $combinedTaxRate);
-                $gross = $net + $tax;
+                $isWalkIn = $channel === 'walk_in';
+                if ($isWalkIn) {
+                    // Tax-inclusive: unit price already contains tax.
+                    $gross = (int) round((float) $qty * $unitPrice * (1 - $lineDiscount / 100));
+                    $net = $combinedTaxRate > 0
+                        ? (int) round($gross / (1 + $combinedTaxRate))
+                        : $gross;
+                    $tax = $gross - $net;
+                } else {
+                    $net = (int) round((float) $qty * $unitPrice * (1 - $lineDiscount / 100));
+                    $tax = (int) round($net * $combinedTaxRate);
+                    $gross = $net + $tax;
+                }
                 $headerNet += $net;
                 $headerTax += $tax;
 
@@ -191,9 +214,19 @@ final class CreateQuotation
                 ];
             }
 
-            $discountedNet = (int) round($headerNet * (1 - $discountPercent / 100));
-            $discountedTax = (int) round($discountedNet * $combinedTaxRate);
-            $discountedGross = $discountedNet + $discountedTax;
+            $isWalkIn = $channel === 'walk_in';
+            if ($isWalkIn) {
+                $discountedGross = (int) round($headerNet + $headerTax) * (1 - $discountPercent / 100);
+                $discountedNet = $combinedTaxRate > 0
+                    ? (int) round($discountedGross / (1 + $combinedTaxRate))
+                    : (int) $discountedGross;
+                $discountedTax = (int) $discountedGross - $discountedNet;
+                $discountedGross = $discountedNet + $discountedTax;
+            } else {
+                $discountedNet = (int) round($headerNet * (1 - $discountPercent / 100));
+                $discountedTax = (int) round($discountedNet * $combinedTaxRate);
+                $discountedGross = $discountedNet + $discountedTax;
+            }
 
             $quotation = new Quotation;
             $quotation->fill([
@@ -211,8 +244,10 @@ final class CreateQuotation
                 'net_minor' => $discountedNet,
                 'tax_total_minor' => $discountedTax,
                 'gross_minor' => $discountedGross,
+                'tax_rule_version_id' => $resolved['versionId'],
                 'tax_snapshot' => $taxRates,
                 'memo' => $memo,
+                'terms_and_conditions' => $terms !== '' ? $terms : null,
                 'delivery_location' => $deliveryLocation !== '' ? $deliveryLocation : null,
                 'delivery_type' => $deliveryType,
                 'supplier_quote_ref' => $supplierQuoteRef !== '' ? $supplierQuoteRef : null,
@@ -309,7 +344,7 @@ final class CreateQuotation
             $seq->doc_type = $docType;
             $seq->fiscal_year = $year;
             $seq->next_value = 1;
-            $seq->prefix = 'QT';
+            $seq->prefix = $docType === 'supplier_quote' ? 'SUP' : 'QT';
             $seq->save();
         }
 
@@ -317,7 +352,7 @@ final class CreateQuotation
         $seq->next_value = $value + 1;
         $seq->save();
 
-        $prefix = $seq->prefix ?: 'QT';
+        $prefix = $seq->prefix ?: ($docType === 'supplier_quote' ? 'SUP' : 'QT');
 
         return sprintf('%s-%s-%05d', $prefix, $year, $value);
     }
@@ -337,10 +372,13 @@ final class CreateQuotation
             'currency' => $quotation->currency,
             'status' => $quotation->status,
             'discountPercent' => (float) $quotation->discount_percent,
+            'taxVersionId' => $quotation->tax_rule_version_id,
+            'taxSnapshot' => $quotation->tax_snapshot,
             'netMinor' => $quotation->net_minor,
             'taxTotalMinor' => $quotation->tax_total_minor,
             'grossMinor' => $quotation->gross_minor,
             'memo' => $quotation->memo,
+            'termsAndConditions' => $quotation->terms_and_conditions,
             'deliveryLocation' => $quotation->delivery_location,
             'deliveryType' => $quotation->delivery_type,
             'supplierQuoteRef' => $quotation->supplier_quote_ref,

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Controls\AlertsController;
-use App\Http\Controllers\Catalog\DocumentTemplateController;
+use App\Http\Controllers\Identity\AuthController;
 use App\Http\Controllers\Catalog\FxRateController;
 use App\Http\Controllers\Catalog\ItemCategoryController;
 use App\Http\Controllers\Catalog\ItemController;
@@ -78,6 +78,10 @@ Route::prefix('v1')->group(function () {
     Route::get('/health/live', fn () => response()->json(['status' => 'ok']));
     Route::get('/health/ready', fn () => response()->json(['status' => 'ok']));
     Route::get('/public/quotations/{id}/pdf', [PublicQuotationController::class, 'pdf']);
+
+    Route::post('/auth/set-password', [AuthController::class, 'setPassword']);
+    Route::post('/auth/verify-otp', [AuthController::class, 'verifyOtp']);
+    Route::post('/auth/login', [AuthController::class, 'login']);
 
     Route::get('/openapi.json', function () {
         $path = base_path('docs/openapi.json');

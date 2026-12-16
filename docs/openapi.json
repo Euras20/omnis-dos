@@ -1011,6 +1011,36 @@
                       "wholesale",
                       "retail"
                     ]
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "partyType": {
+                    "type": "string",
+                    "enum": [
+                      "customer",
+                      "supplier",
+                      "carrier",
+                      "broker"
+                    ]
+                  },
+                  "openingBalanceMinor": {
+                    "type": "integer",
+                    "description": "Supplier: creates the open bill and payable in this call."
+                  },
+                  "openingDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "openingDueDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "openingReference": {
+                    "type": "string"
                   }
                 }
               }
@@ -1511,6 +1541,31 @@
                       "null"
                     ],
                     "minimum": 0
+                  },
+                  "sku": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "categoryCode": {
+                    "type": "string",
+                    "description": "Category code, not id or name."
+                  },
+                  "openingQty": {
+                    "type": "number",
+                    "description": "If set, posts opening stock and the inventory journal."
+                  },
+                  "openingLocationId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "openingUnitCostMinor": {
+                    "type": "integer"
+                  },
+                  "openingDate": {
+                    "type": "string",
+                    "format": "date"
                   }
                 }
               }
@@ -3725,15 +3780,19 @@
                   "decision": {
                     "type": "string",
                     "enum": [
-                      "approve",
+                      "confirm",
                       "reject"
-                    ]
+                    ],
+                    "description": "confirm or reject. Required."
                   },
                   "memo": {
                     "type": [
                       "string",
                       "null"
                     ]
+                  },
+                  "note": {
+                    "type": "string"
                   }
                 }
               }
@@ -11485,6 +11544,149 @@
           }
         }
       }
+    },
+    "/auth/set-password": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Set password using one-time token",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "token",
+                  "password",
+                  "password_confirmation"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 8
+                  },
+                  "password_confirmation": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password set; OTP sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "userId": {
+                      "type": "string"
+                    },
+                    "otpRequired": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/verify-otp": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Verify OTP and receive JWT",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email",
+                  "otp"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "otp": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 6
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JWT issued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Login with email and password",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email",
+                  "password"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JWT or OTP required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -11858,7 +12060,8 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "nullable": true
           },
           "name": {
             "type": "string"
@@ -11999,6 +12202,11 @@
               "integer",
               "null"
             ]
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri"
           }
         }
       },
@@ -12030,6 +12238,11 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri"
           }
         }
       },
@@ -12536,6 +12749,81 @@
                 }
               }
             }
+          }
+        }
+      },
+      "AuthTokenResponse": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "HS256 JWT"
+          },
+          "expiresIn": {
+            "type": "integer"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserSummary"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "otpRequired": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Quotation": {
+        "type": "object",
+        "properties": {
+          "termsAndConditions": {
+            "type": "string",
+            "nullable": true
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "salesChannel": {
+            "type": "string",
+            "enum": [
+              "wholesale",
+              "retail",
+              "walk_in"
+            ],
+            "nullable": true
+          },
+          "supplierQuoteRef": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "QuotationWrite": {
+        "type": "object",
+        "properties": {
+          "termsAndConditions": {
+            "type": "string",
+            "nullable": true
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "salesChannel": {
+            "type": "string",
+            "enum": [
+              "wholesale",
+              "retail",
+              "walk_in"
+            ],
+            "nullable": true
+          },
+          "supplierQuoteRef": {
+            "type": "string",
+            "nullable": true
           }
         }
       }

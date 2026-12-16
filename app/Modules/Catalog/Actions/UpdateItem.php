@@ -68,6 +68,11 @@ final class UpdateItem
                 $item->sku = $sku;
             }
 
+            if (array_key_exists('imageUrl', $data)) {
+                $url = $data['imageUrl'];
+                $item->image_url = ($url === null || $url === '') ? null : trim((string) $url);
+            }
+
             if (array_key_exists('name', $data) && $data['name'] !== null) {
                 $name = trim((string) $data['name']);
                 if ($name === '') {
@@ -242,6 +247,7 @@ final class UpdateItem
                 entityId: $item->id,
                 detail: [
                     'sku' => $item->sku,
+                    'imageUrl' => $item->image_url,
                     'name' => $item->name,
                     'categoryCode' => $item->category_code,
                     'isActive' => $item->is_active,

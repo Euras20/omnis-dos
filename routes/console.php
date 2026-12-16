@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Jobs\CreditPaymentReminder;
 use App\Jobs\DepreciationDueReminder;
 use App\Jobs\OutboxHealthReport;
 use App\Jobs\PeriodCloseCheckReminder;
 use App\Jobs\ProcessOutbox;
 use App\Jobs\PurgeOldCompletedOutbox;
+use App\Jobs\QuotationReminder;
 use App\Jobs\ReleaseStaleOutboxLocks;
 use Illuminate\Support\Facades\Schedule;
 
@@ -48,6 +50,18 @@ Schedule::job(new DepreciationDueReminder)
     ->monthlyOn(25, '08:00')
     ->withoutOverlapping()
     ->name('omnis-depreciation-due-reminder');
+
+// Quotation reminders (every 3 days while valid).
+Schedule::job(new QuotationReminder)
+    ->dailyAt('09:00')
+    ->withoutOverlapping()
+    ->name('omnis-quotation-reminder');
+
+// Credit customer payment reminders.
+Schedule::job(new CreditPaymentReminder)
+    ->dailyAt('09:30')
+    ->withoutOverlapping()
+    ->name('omnis-credit-payment-reminder');
 
 // Weekly dead-letter / backlog report.
 Schedule::job(new OutboxHealthReport)

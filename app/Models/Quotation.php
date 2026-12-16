@@ -27,6 +27,7 @@ class Quotation extends Model
         'sales_channel',
         'quotation_date',
         'valid_until',
+        'last_reminder_at',
         'currency',
         'fx_rate',
         'discount_percent',
@@ -41,6 +42,7 @@ class Quotation extends Model
         'tax_rule_version_id',
         'tax_snapshot',
         'memo',
+        'terms_and_conditions',
         'delivery_location',
         'delivery_type',
         'supplier_quote_ref',
@@ -54,6 +56,7 @@ class Quotation extends Model
         return [
             'quotation_date' => 'date',
             'valid_until' => 'date',
+            'last_reminder_at' => 'datetime',
             'fx_rate' => 'decimal:8',
             'discount_percent' => 'decimal:2',
             'discount_approved_at' => 'datetime',

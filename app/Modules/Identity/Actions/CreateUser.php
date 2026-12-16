@@ -10,6 +10,7 @@ use App\Models\AppUser;
 use App\Models\Role;
 use App\Models\UserLocationScope;
 use App\Models\UserRole;
+use App\Modules\Identity\Actions\PasswordAuth;
 use App\Shared\Audit\AuditWriter;
 use App\Shared\Company\CompanyContext;
 use App\Shared\Permissions\PermissionChecker;
@@ -106,6 +107,8 @@ final class CreateUser
                 ],
                 actorId: $actorId,
             );
+
+            app(PasswordAuth::class)->sendSetPasswordLink($user);
 
             return $this->toArray($user, $assignedRoles, $locationIds);
         });

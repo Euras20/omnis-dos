@@ -19,7 +19,7 @@ final class StorePartyRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'code' => ['required', 'string', 'max:64'],
+            'code' => ['nullable', 'string', 'max:64'],
             'name' => ['required', 'string', 'max:255'],
             'partyType' => ['required_without:type', 'string', 'in:customer,supplier,carrier,broker'],
             'type' => ['required_without:partyType', 'string', 'in:customer,supplier,carrier,broker'],

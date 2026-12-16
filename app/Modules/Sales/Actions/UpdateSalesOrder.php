@@ -57,8 +57,8 @@ final class UpdateSalesOrder
 
             if (array_key_exists('salesChannel', $data)) {
                 $channel = $data['salesChannel'] !== null ? strtolower((string) $data['salesChannel']) : null;
-                if ($channel !== null && ! in_array($channel, ['wholesale', 'retail'], true)) {
-                    throw new BusinessRuleException('salesChannel must be wholesale or retail.');
+                if ($channel !== null && ! in_array($channel, ['wholesale', 'retail', 'walk_in'], true)) {
+                    throw new BusinessRuleException('salesChannel must be wholesale, retail or walk_in.');
                 }
                 $order->sales_channel = $channel;
             }

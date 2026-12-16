@@ -167,7 +167,7 @@ final class QuotationDocument
                 'Valid until: '.($quotation->valid_until?->format('d/m/Y') ?? '—'),
             ],
             'job' => $job,
-            'terms' => 'Cash/Bank Transfer',
+            'terms' => $quotation->terms_and_conditions ?: 'Cash/Bank Transfer',
             'expiry' => (string) ($quotation->valid_until?->format('d/m/Y') ?? '—'),
             'rows' => $rows,
             'totals' => $totals,

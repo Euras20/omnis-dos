@@ -24,6 +24,7 @@ class Item extends Model
         'id',
         'company_id',
         'sku',
+        'image_url',
         'name',
         'item_type',
         'category_code',

@@ -82,8 +82,8 @@ final class CreateSalesOrder
         $combinedTaxRate = $taxRates['vat'] + $taxRates['nhil'] + $taxRates['getfund'];
 
         $channel = isset($data['salesChannel']) ? strtolower((string) $data['salesChannel']) : null;
-        if ($channel !== null && ! in_array($channel, ['wholesale', 'retail'], true)) {
-            throw new BusinessRuleException('salesChannel must be wholesale or retail.');
+        if ($channel !== null && ! in_array($channel, ['wholesale', 'retail', 'walk_in'], true)) {
+            throw new BusinessRuleException('salesChannel must be wholesale, retail or walk_in.');
         }
         if ($channel === null) {
             $channel = $customer->sales_channel;
@@ -154,9 +154,18 @@ final class CreateSalesOrder
                     throw new BusinessRuleException("Line {$index}: description is required when itemId is omitted.");
                 }
 
-                $net = (int) round((float) $qty * $unitPrice);
-                $tax = (int) round($net * $combinedTaxRate);
-                $gross = $net + $tax;
+                $isWalkIn = $channel === 'walk_in';
+                if ($isWalkIn) {
+                    $gross = (int) round((float) $qty * $unitPrice);
+                    $net = $combinedTaxRate > 0
+                        ? (int) round($gross / (1 + $combinedTaxRate))
+                        : $gross;
+                    $tax = $gross - $net;
+                } else {
+                    $net = (int) round((float) $qty * $unitPrice);
+                    $tax = (int) round($net * $combinedTaxRate);
+                    $gross = $net + $tax;
+                }
                 $headerNet += $net;
                 $headerTax += $tax;
 

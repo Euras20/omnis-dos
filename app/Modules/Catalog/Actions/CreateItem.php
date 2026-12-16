@@ -87,6 +87,7 @@ final class CreateItem
             $item->id = Uuid::v7();
             $item->company_id = $companyId;
             $item->sku = $sku;
+            $item->image_url = isset($data['imageUrl']) ? trim((string) $data['imageUrl']) : null;
             $item->name = trim((string) $data['name']);
             $item->item_type = trim((string) ($data['itemType'] ?? $data['type'] ?? 'Trading good'));
             $item->category_code = $categoryCode;
@@ -125,7 +126,8 @@ final class CreateItem
                 action: 'item.created',
                 entityType: 'item',
                 entityId: $item->id,
-                detail: ['sku' => $item->sku, 'name' => $item->name, 'itemType' => $item->item_type],
+                detail: ['sku' => $item->sku,
+            'imageUrl' => $item->image_url, 'name' => $item->name, 'itemType' => $item->item_type],
                 actorId: $actorId,
             );
 
@@ -160,6 +162,7 @@ final class CreateItem
         return [
             'id' => (string) $item->id,
             'sku' => $item->sku,
+            'imageUrl' => $item->image_url,
             'name' => $item->name,
             'itemType' => $item->item_type,
             'categoryCode' => $item->category_code,

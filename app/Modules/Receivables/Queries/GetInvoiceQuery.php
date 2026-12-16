@@ -30,7 +30,7 @@ final class GetInvoiceQuery
         $inv = Invoice::query()
             ->where('company_id', $companyId)
             ->where('id', $id)
-            ->with(['lines', 'customer:id,code,name', 'creditNotes', 'allocations.receipt'])
+            ->with(['lines.item', 'customer:id,code,name', 'creditNotes', 'allocations.receipt'])
             ->first();
         if ($inv === null) {
             throw new NotFoundException('Invoice not found.');
@@ -67,6 +67,7 @@ final class GetInvoiceQuery
                 'id' => $l->id,
                 'lineNo' => $l->line_no,
                 'itemId' => $l->item_id,
+                'sku' => $l->item?->sku,
                 'salesOrderLineId' => $l->sales_order_line_id,
                 'description' => $l->description,
                 'qty' => (float) $l->qty,
