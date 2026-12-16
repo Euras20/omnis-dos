@@ -60,6 +60,7 @@ final class PasswordAuth
         }
 
         $this->outboxWriter->record([
+            'company_id' => $user->company_id,
             'aggregate_type' => 'user',
             'aggregate_id' => $user->id,
             'event_type' => 'email.send',
@@ -108,6 +109,7 @@ final class PasswordAuth
         $this->storeToken($user, 'otp', $token, now()->addMinutes(15), $otp);
 
         $this->outboxWriter->record([
+            'company_id' => $user->company_id,
             'aggregate_type' => 'user',
             'aggregate_id' => $user->id,
             'event_type' => 'email.send',
