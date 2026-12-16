@@ -26,6 +26,13 @@ final class PasswordAuth
     ) {
     }
 
+    private function ensureCompany(AppUser $user): void
+    {
+        if (! $this->companyContext->isResolved()) {
+            $this->companyContext->set((string) $user->company_id, (string) $user->id, 'auth');
+        }
+    }
+
     public function sendSetPasswordLink(AppUser $user): void
     {
         $this->sendLink($user, false);
@@ -38,6 +45,7 @@ final class PasswordAuth
 
     private function sendLink(AppUser $user, bool $migration): void
     {
+        $this->ensureCompany($user);
         $token = Str::random(64);
         $this->storeToken($user, 'set_password', $token, now()->addHours(72));
 
@@ -83,6 +91,7 @@ final class PasswordAuth
     {
         $authToken = $this->findValidToken($token, 'set_password');
         $user = $authToken->user;
+        $this->ensureCompany($user);
 
         if (strlen($password) < 8) {
             throw new BusinessRuleException('Password must be at least 8 characters.');
@@ -104,6 +113,7 @@ final class PasswordAuth
 
     public function sendOtp(AppUser $user): void
     {
+        $this->ensureCompany($user);
         $otp = (string) random_int(100000, 999999);
         $token = Str::random(32);
         $this->storeToken($user, 'otp', $token, now()->addMinutes(15), $otp);
@@ -131,6 +141,7 @@ final class PasswordAuth
         if ($user === null) {
             throw new UnauthenticatedException('Invalid code.');
         }
+        $this->ensureCompany($user);
 
         $authToken = AuthToken::query()
             ->where('user_id', $user->id)
@@ -174,6 +185,7 @@ final class PasswordAuth
             RateLimiter::hit($key, 900);
             throw new UnauthenticatedException('Invalid email or password.');
         }
+        $this->ensureCompany($user);
 
         if (! $user->is_active) {
             throw new UnauthenticatedException('Account is deactivated.');
