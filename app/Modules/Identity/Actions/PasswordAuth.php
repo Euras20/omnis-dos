@@ -28,10 +28,36 @@ final class PasswordAuth
 
     public function sendSetPasswordLink(AppUser $user): void
     {
+        $this->sendLink($user, false);
+    }
+
+    public function sendMigrationSetPasswordLink(AppUser $user): void
+    {
+        $this->sendLink($user, true);
+    }
+
+    private function sendLink(AppUser $user, bool $migration): void
+    {
         $token = Str::random(64);
         $this->storeToken($user, 'set_password', $token, now()->addHours(72));
 
         $link = rtrim(config('app.frontend_url', 'https://omnisdos.com'), '/').'/set-password?token='.$token;
+
+        if ($migration) {
+            $subject = 'Action required: set your password for Dos Santos Limited ERP';
+            $body = "Hello,\n\n"
+                ."We are switching Dos Santos Limited ERP from Cloudflare Access to email-and-password login.\n\n"
+                ."Please set your password using the link below so you can continue to access the system:\n"
+                ."{$link}\n\n"
+                ."This link expires in 72 hours. After you set your password you will receive a verification code to confirm your email.\n\n"
+                ."If you did not expect this message, contact your administrator.";
+        } else {
+            $subject = 'You have been added to Dos Santos Limited ERP';
+            $body = "You have been added to Dos Santos Limited ERP.\n\n"
+                ."Click the link below to set your password and get started:\n"
+                ."{$link}\n\n"
+                ."This link expires in 72 hours.";
+        }
 
         $this->outboxWriter->record([
             'aggregate_type' => 'user',
@@ -40,8 +66,8 @@ final class PasswordAuth
             'payload' => [
                 'companyId' => $user->company_id,
                 'to' => $user->email,
-                'subject' => 'You have been added to Dos Santos Limited ERP',
-                'body' => "You have been added to Dos Santos Limited ERP.\n\nClick the link below to set your password and get started:\n{$link}\n\nThis link expires in 72 hours.",
+                'subject' => $subject,
+                'body' => $body,
                 'entityType' => 'user',
                 'entityId' => $user->id,
                 'idempotencyKey' => 'set-password-'.$user->id.'-'.now()->timestamp,
