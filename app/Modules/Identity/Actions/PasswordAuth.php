@@ -85,7 +85,7 @@ final class PasswordAuth
     }
 
     /**
-     * @return array{userId: string, otpRequired: bool}
+     * @return array{userId: string, email: string, otpRequired: bool}
      */
     public function setPassword(string $token, string $password): array
     {
@@ -108,7 +108,11 @@ final class PasswordAuth
             $this->sendOtp($user);
         });
 
-        return ['userId' => $user->id, 'otpRequired' => true];
+        return [
+            'userId' => $user->id,
+            'email' => $user->email,
+            'otpRequired' => true,
+        ];
     }
 
     public function sendOtp(AppUser $user): void
@@ -195,7 +199,11 @@ final class PasswordAuth
 
         if ($user->email_verified_at === null) {
             $this->sendOtp($user);
-            return ['userId' => $user->id, 'otpRequired' => true];
+            return [
+                'userId' => $user->id,
+                'email' => $user->email,
+                'otpRequired' => true,
+            ];
         }
 
         return $this->issueToken($user);
