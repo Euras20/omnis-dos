@@ -46,4 +46,15 @@ final class AuthController extends Controller
 
         return response()->json($result);
     }
+
+    public function resendOtp(Request $request, PasswordAuth $auth): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email'],
+        ]);
+
+        $result = $auth->resendOtp($data['email']);
+
+        return response()->json($result);
+    }
 }

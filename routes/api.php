@@ -81,6 +81,7 @@ Route::prefix('v1')->group(function () {
 
     Route::post('/auth/set-password', [AuthController::class, 'setPassword']);
     Route::post('/auth/verify-otp', [AuthController::class, 'verifyOtp']);
+    Route::post('/auth/resend-otp', [AuthController::class, 'resendOtp']);
     Route::post('/auth/login', [AuthController::class, 'login']);
 
     Route::get('/openapi.json', function () {

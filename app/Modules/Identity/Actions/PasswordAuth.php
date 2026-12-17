@@ -201,6 +201,27 @@ final class PasswordAuth
         return $this->issueToken($user);
     }
 
+    /**
+     * Resend OTP. Same response whether or not the email exists (no user enumeration).
+     *
+     * @return array{sent: bool}
+     */
+    public function resendOtp(string $email): array
+    {
+        $key = 'otp-resend:'.strtolower($email).':'.request()->ip();
+        if (RateLimiter::tooManyAttempts($key, 3)) {
+            throw new UnauthenticatedException('Too many requests. Try again later.');
+        }
+        RateLimiter::hit($key, 900);
+
+        $user = AppUser::query()->where('email', strtolower($email))->where('is_active', true)->first();
+        if ($user !== null && $user->password !== null) {
+            $this->sendOtp($user);
+        }
+
+        return ['sent' => true];
+    }
+
     private function storeToken(AppUser $user, string $type, string $plain, $expires, ?string $otp = null): void
     {
         AuthToken::query()->where('user_id', $user->id)->where('type', $type)->whereNull('used_at')->update(['used_at' => now()]);
