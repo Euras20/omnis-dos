@@ -68,6 +68,7 @@ final class GetInvoiceQuery
                 'lineNo' => $l->line_no,
                 'itemId' => $l->item_id,
                 'sku' => $l->item?->sku,
+                'imageUrl' => $l->item?->image_url,
                 'salesOrderLineId' => $l->sales_order_line_id,
                 'description' => $l->description,
                 'qty' => (float) $l->qty,

@@ -87,7 +87,7 @@ final class DocumentPrintQuery
         $companyId = $this->companyContext->companyId();
 
         $invoice = Invoice::query()
-            ->with('lines')
+            ->with('lines.item')
             ->where('company_id', $companyId)
             ->where('id', $id)
             ->first();
@@ -110,6 +110,10 @@ final class DocumentPrintQuery
             'customer' => $this->party($customer),
             'lines' => $invoice->lines->map(static fn ($l) => [
                 'lineNo' => $l->line_no,
+                'itemId' => $l->item_id,
+                'sku' => $l->item?->sku,
+                'partNo' => $l->item?->sku,
+                'imageUrl' => $l->item?->image_url,
                 'description' => $l->description,
                 'qty' => (string) $l->qty,
                 'unit' => $l->unit,

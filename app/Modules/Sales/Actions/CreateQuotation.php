@@ -98,8 +98,7 @@ final class CreateQuotation
             $supplierQuoteRef = $this->nextNumber($companyId, $quotationDate, 'supplier_quote');
         }
         $requestId = $this->companyContext->requestId();
-        $resolved = app(\App\Modules\Tax\Services\TaxVersionResolver::class)
-            ->resolve($companyId, $quotationDate);
+        $resolved = $this->resolveTaxRates($companyId, $quotationDate);
         $taxRates = $resolved['rates'];
         $taxRates['versionId'] = $resolved['versionId'];
         $taxRates['effectiveFrom'] = $resolved['effectiveFrom'];
@@ -325,6 +324,51 @@ final class CreateQuotation
             'vat' => $pick($components, 'vat', $defaults['vat']),
             'nhil' => $pick($components, 'nhil', $defaults['nhil']),
             'getfund' => $pick($components, 'getfund', $defaults['getfund']),
+        ];
+    }
+
+    /**
+     * @return array{versionId: ?string, effectiveFrom: ?string, rates: array{vat: float, nhil: float, getfund: float}, missing: bool}
+     */
+    private function resolveTaxRates(string $companyId, string $date): array
+    {
+        $defaults = ['vat' => 0.15, 'nhil' => 0.025, 'getfund' => 0.025];
+        $rule = \App\Models\TaxRuleVersion::query()
+            ->where('company_id', $companyId)
+            ->where('effective_from', '<=', $date)
+            ->where('is_active', true)
+            ->orderByDesc('effective_from')
+            ->first();
+
+        if ($rule === null) {
+            return [
+                'versionId' => null,
+                'effectiveFrom' => null,
+                'rates' => $defaults,
+                'missing' => true,
+            ];
+        }
+
+        $components = is_array($rule->components) ? $rule->components : [];
+        $pick = static function (array $c, string $key, float $fallback): float {
+            if (isset($c[$key]) && is_numeric($c[$key])) {
+                $v = (float) $c[$key];
+
+                return $v > 1 ? $v / 100.0 : $v;
+            }
+
+            return $fallback;
+        };
+
+        return [
+            'versionId' => (string) $rule->id,
+            'effectiveFrom' => $rule->effective_from?->format('Y-m-d'),
+            'rates' => [
+                'vat' => $pick($components, 'vat', $defaults['vat']),
+                'nhil' => $pick($components, 'nhil', $defaults['nhil']),
+                'getfund' => $pick($components, 'getfund', $defaults['getfund']),
+            ],
+            'missing' => false,
         ];
     }
 
