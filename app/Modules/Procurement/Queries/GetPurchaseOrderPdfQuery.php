@@ -42,7 +42,7 @@ final class GetPurchaseOrderPdfQuery
         $companyId = $this->companyContext->companyId();
 
         $po = PurchaseOrder::query()
-            ->with(['lines', 'supplier'])
+            ->with(['lines.item', 'supplier'])
             ->where('company_id', $companyId)
             ->where('id', $id)
             ->first();

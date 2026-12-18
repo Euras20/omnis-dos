@@ -33,7 +33,7 @@ final class DocumentPrintQuery
         $companyId = $this->companyContext->companyId();
 
         $quotation = Quotation::query()
-            ->with('lines')
+            ->with('lines.item')
             ->where('company_id', $companyId)
             ->where('id', $id)
             ->first();
@@ -61,6 +61,9 @@ final class DocumentPrintQuery
             'lines' => $quotation->lines->map(static fn ($l) => [
                 'lineNo' => $l->line_no,
                 'itemId' => $l->item_id,
+                'sku' => $l->item?->sku,
+                'partNo' => $l->item?->sku,
+                'imageUrl' => $l->item?->image_url,
                 'toOrder' => (bool) $l->to_order,
                 'description' => $l->description,
                 'qty' => (string) $l->qty,

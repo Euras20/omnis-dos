@@ -22,7 +22,7 @@ final class StoreQuotationRequest extends FormRequest
             'customerId' => ['required', 'uuid'],
             'quotationDate' => ['required', 'date_format:Y-m-d'],
             'validUntil' => ['nullable', 'date_format:Y-m-d'],
-            'termsAndConditions' => ['nullable', 'string', 'max:10000'],
+            'termsAndConditions' => ['nullable', 'url', 'starts_with:https://', 'max:2000'],
             'currency' => ['nullable', 'string', 'size:3'],
             'memo' => ['nullable', 'string', 'max:2000'],
             'discountPercent' => ['nullable', 'numeric', 'min:0', 'max:100'],

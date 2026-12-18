@@ -22,6 +22,7 @@ final class UpdateQuotationRequest extends FormRequest
             'validUntil' => ['nullable', 'date_format:Y-m-d'],
             'currency' => ['nullable', 'string', 'size:3'],
             'memo' => ['nullable', 'string', 'max:2000'],
+            'termsAndConditions' => ['nullable', 'url', 'starts_with:https://', 'max:2000'],
             'discountPercent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'deliveryLocation' => ['nullable', 'string', 'max:255'],
             'deliveryType' => ['nullable', 'string', 'max:16'],

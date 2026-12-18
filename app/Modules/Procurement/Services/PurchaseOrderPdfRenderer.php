@@ -43,7 +43,7 @@ final class PurchaseOrderPdfRenderer
         $signatureTpl = (string) ($settings['signature'] ?? 'SIGNED BY: {{approver}}');
         $signature = str_replace(
             '{{approver}}',
-            $po->approved_by ? (string) $po->approved_by : '—',
+            $po->approved_by ? (string) $po->approved_by : '-',
             $signatureTpl
         );
         $minRows = max(1, (int) ($settings['minRows'] ?? 10));
@@ -54,7 +54,7 @@ final class PurchaseOrderPdfRenderer
         $coTin = (string) ($company->tin ?? '');
         $coVat = (string) ($company->vat_number ?? '');
 
-        $supplierName = $supplier?->name ?? '—';
+        $supplierName = $supplier?->name ?? '-';
         $supplierCode = $supplier?->code ?? '';
         $supplierAddr = trim(implode("\n", array_filter([
             $supplier?->address,
@@ -94,7 +94,7 @@ final class PurchaseOrderPdfRenderer
 
         // Meta strip
         $meta = [
-            ['PROJECT NO.', '—'],
+            ['PROJECT NO.', ' - '],
             ['ORDER NO.', (string) $po->po_no],
             ['REVISION NO.', '0-'.$orderDate],
             ['SUPPLIER ID', $supplierCode !== '' ? $supplierCode : (string) $po->supplier_id],
@@ -126,14 +126,14 @@ final class PurchaseOrderPdfRenderer
         $rightY = $boxTop;
         foreach ([
             ['Status', strtoupper((string) $po->status)],
-            ['Expected date', $expected !== '' ? $expected : '—'],
+            ['Expected date', $expected !== '' ? $expected : '-'],
             ['Currency', $currency],
-            ['Memo', $po->memo ? (string) $po->memo : '—'],
+            ['Memo', $po->memo ? (string) $po->memo : ' - '],
         ] as [$lab, $val]) {
             $this->text($margin + 280, $rightY, $lab.':', 8, true);
             $lines = $this->wrap((string) $val, 34);
             if ($lines === []) {
-                $lines = ['—'];
+                $lines = ['-'];
             }
             foreach ($lines as $j => $line) {
                 $this->text($margin + 350, $rightY - ($j * 11), $line, 9);

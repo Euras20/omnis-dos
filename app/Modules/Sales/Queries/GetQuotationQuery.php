@@ -64,6 +64,7 @@ final class GetQuotationQuery
                 'lineNo' => $l->line_no,
                 'itemId' => $l->item_id,
                 'sku' => $l->item?->sku,
+                'imageUrl' => $l->item?->image_url,
                 'toOrder' => (bool) $l->to_order,
                 'description' => $l->description,
                 'qty' => (string) $l->qty,

@@ -26,17 +26,23 @@ final class GetDocumentTemplateQuery
     {
         $this->permissionChecker->assertCan($this->companyContext->userId(), 'admin.templates');
 
+        $companyId = $this->companyContext->companyId();
+
         $published = DocumentTemplate::query()
+            ->where('company_id', $companyId)
             ->where('doc_type', $docType)
             ->where('status', 'published')
+            ->orderByDesc('version')
             ->first();
 
         $draft = DocumentTemplate::query()
+            ->where('company_id', $companyId)
             ->where('doc_type', $docType)
             ->where('status', 'draft')
             ->first();
 
         $history = DocumentTemplate::query()
+            ->where('company_id', $companyId)
             ->where('doc_type', $docType)
             ->where('status', 'published')
             ->orderByDesc('version')

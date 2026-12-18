@@ -281,6 +281,7 @@ final class UpdateQuotation
             'taxTotalMinor' => $quotation->tax_total_minor,
             'grossMinor' => $quotation->gross_minor,
             'memo' => $quotation->memo,
+            'termsAndConditions' => $quotation->terms_and_conditions,
             'deliveryLocation' => $quotation->delivery_location,
             'deliveryType' => $quotation->delivery_type,
             'supplierQuoteRef' => $quotation->supplier_quote_ref,

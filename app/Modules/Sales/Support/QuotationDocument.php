@@ -30,12 +30,15 @@ final class QuotationDocument
 
         foreach ($quotation->lines as $i => $line) {
             $lineSum += (int) $line->net_minor;
-            $part = $line->item?->sku ?: '—';
+            $part = $line->item?->sku ?: '-';
+            $img = $line->item?->image_url
+                ? '<div><img src="'.$e($line->item->image_url).'" alt="" width="48" style="width:48px;height:auto;"></div>'
+                : '';
             $bg = $i % 2 === 1 ? 'background:#c7effc;' : '';
             $rows .= '<tr style="'.$bg.'vertical-align:top;">'
                 .'<td style="padding:8px 4px;text-align:center;">'.(int) $line->line_no.'</td>'
                 .'<td style="padding:8px 6px;font-weight:700;">'.$e($part).'</td>'
-                .'<td style="padding:8px 6px;">'.$e($line->description).'</td>'
+                .'<td style="padding:8px 6px;">'.$img.$e($line->description).'</td>'
                 .'<td style="padding:8px 4px;text-align:center;font-weight:600;">'.$e((string) $line->qty).'</td>'
                 .'<td style="padding:8px 4px;text-align:center;">—</td>'
                 .'<td style="padding:8px 6px;text-align:right;">'.$currency.' '.$money((int) $line->unit_price_minor).'</td>'
@@ -132,8 +135,9 @@ final class QuotationDocument
         foreach ($quotation->lines as $line) {
             $rows[] = [
                 'no' => (string) $line->line_no,
-                'part' => (string) ($line->item?->sku ?: '—'),
+                'part' => (string) ($line->item?->sku ?: '-'),
                 'description' => (string) $line->description,
+                'imageUrl' => $line->item?->image_url,
                 'qty' => (string) $line->qty,
                 'unit' => $currency.' '.$money((int) $line->unit_price_minor),
                 'total' => $currency.' '.$money((int) $line->net_minor),
@@ -167,7 +171,7 @@ final class QuotationDocument
                 'Valid until: '.($quotation->valid_until?->format('d/m/Y') ?? '—'),
             ],
             'job' => $job,
-            'terms' => $quotation->terms_and_conditions ?: 'Cash/Bank Transfer',
+            'terms' => $quotation->terms_and_conditions ?: null,
             'expiry' => (string) ($quotation->valid_until?->format('d/m/Y') ?? '—'),
             'rows' => $rows,
             'totals' => $totals,

@@ -123,6 +123,7 @@ final class CreateQuotation
             $requestId,
             $combinedTaxRate,
             $taxRates,
+            $resolved,
             $channel,
         ) {
             $quotationId = Uuid::v7();
@@ -287,7 +288,7 @@ final class CreateQuotation
                 ],
             ]);
 
-            return $this->toArray(Quotation::query()->with('lines')->findOrFail($quotationId));
+            return $this->toArray(Quotation::query()->with('lines.item')->findOrFail($quotationId));
         });
     }
 
@@ -387,6 +388,8 @@ final class CreateQuotation
                 'id' => $l->id,
                 'lineNo' => $l->line_no,
                 'itemId' => $l->item_id,
+                'sku' => $l->item?->sku,
+                'imageUrl' => $l->item?->image_url,
                 'toOrder' => (bool) $l->to_order,
                 'description' => $l->description,
                 'qty' => (string) $l->qty,
